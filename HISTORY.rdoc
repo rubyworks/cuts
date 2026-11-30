@@ -1,6 +1,6 @@
 = Release History
 
-== 2.0.0 / UNRELEASED
+== 2.0.0 / 2026-11-30
 
 A cut is now a module prepended to its class, with Module#prepend,
 which is what Ruby took from the proposal for cuts. Before, each
