@@ -1,10 +1,26 @@
+require 'rake/clean'
+CLOBBER.include 'pkg'
 
-desc "run tests"
+require 'bundler/gem_helper'
 
-task :test do
-  $LOAD_PATH.unshift './lib'
-
-  Dir['test/*'].each do |testfile|
-    load testfile
+# Bundler tags releases as v1.2.3, but Cuts' tags have always been
+# plain version numbers, so keep it that way.
+class Bundler::GemHelper
+  def version_tag
+    version.to_s
   end
 end
+
+Bundler::GemHelper.install_tasks
+
+desc 'run tests'
+task 'test' do
+  sh 'rubytest -Ilib -r spectrum/testcase -r ./test/helper test/case_*.rb'
+end
+
+desc 'run the QED demonstrations'
+task 'demo' do
+  sh 'qed -Ilib demo'
+end
+
+task 'default' => ['test', 'demo']

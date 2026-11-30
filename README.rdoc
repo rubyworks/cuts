@@ -1,42 +1,66 @@
 = Cuts - Cut-based AOP for Ruby
 
-{Homepage}[http://rubyworks.github.com/cuts] |
-{Source Code}[http://github.com/rubyworks/cuts] |
-{Issue Tracker}[http://github.com/rubyworks/cuts/issues]
-
-{<img src="http://travis-ci.org/rubyworks/cuts.png" />}[http://travis-ci.org/rubyworks/cuts]
+{Source Code}[https://github.com/rubyworks/cuts] /
+{Report Issue}[https://github.com/rubyworks/cuts/issues] /
+{API}[https://rubydoc.info/gems/cuts]
+{<img src="https://github.com/rubyworks/cuts/actions/workflows/ci.yml/badge.svg" alt="CI" />}[https://github.com/rubyworks/cuts/actions/workflows/ci.yml]
 
 
 == Description
 
-Cuts is an expiremental pure-Ruby implimentation of cut-base AOP.
-Cuts are a failry low-level system, so implementing them in pure-Ruby is no
-simple accomplishment, even for a language as reflective and metaprogrammable
-as Ruby.
+Cuts is a pure-Ruby implementation of cut-based AOP (Aspect Oriented
+Programming). A cut is a transparent subclass: it sits in front of a class,
+its methods are called first, and they reach the class's own with +super+.
+
+Cuts are where Ruby's <tt>Module#prepend</tt> came from, and since version 2.0
+of this library a cut is built on it. See "What Became of Cuts", below.
 
 
 == History
 
-Cuts started it's life as a discussion about AOP on Ruby-talk, which led to 
-a in-depth discussion between Trans and Peter Vanbroekhoven. The outcome of those talks
-were three projects. {Suby}[http://suby.rubyforge.org] an early expiremental
+Cuts started its life as a discussion about AOP on Ruby-talk, which led to 
+an in-depth discussion between Trans and Peter Vanbroekhoven. The outcome of those talks
+were three projects. {Suby}[http://suby.rubyforge.org] an early experimental
 branch of Ruby; the RCRFoundry, a section of the Ruby Garden Wiki dedicated to jointly
-developing RCRs; and the {Cut-based AOP RCR}[rcr.html]. The RCR of course,
-ultimately led to this project, as well as an expiremental Ruby 1.8.3 core
-implementation (see the Suby homepage). We continue to touch up the {RCR}[rcr.html]
+developing RCRs; and the {Cut-based AOP RCR}[https://github.com/rubyworks/cuts/blob/master/RCR.textile]. The RCR of course,
+ultimately led to this project, as well as an experimental Ruby 1.8.3 core
+implementation (see the Suby homepage). We continue to touch up the {RCR}[https://github.com/rubyworks/cuts/blob/master/RCR.textile]
 but on the whole it is now complete.
 
-Please read {Cut-based AOP for Ruby RCR}[rcr.html].
+Please read {Cut-based AOP for Ruby RCR}[https://github.com/rubyworks/cuts/blob/master/RCR.textile].
 
-This Cuts library comes by way of {Ruby Facets}[http://rubyworks.github.com/facets],
-where the implementation was orginally housed. Becuase of it's expiremental nature,
-it was deemd best to move it into it's own project as part of the ongoing work to
-make Facets a rock solid library. Despite being expiremental, this implementation
-does pass it's unit test. However, it has had litte trial in integrated tests.
+This Cuts library comes by way of {Ruby Facets}[https://github.com/rubyworks/facets],
+where the implementation was originally housed. Because of its experimental nature,
+it was deemed best to move it into its own project as part of the ongoing work to
+make Facets a rock solid library. Despite being experimental, this implementation
+does pass its unit tests. However, it has had little trial in integrated tests.
 It will be interesting to see if this library, as it matures, can prove robust
 enough for production use. In either case, clearly it would be preferable to have
 a Ruby-core implementation instead, but that potential is completely in other
-persons hands.
+people's hands.
+
+
+== What Became of Cuts
+
+Cuts were designed by Trans and Peter Vanbroekhoven as a general scheme for
+AOP, one that could be fitted to more or less any object-oriented language,
+and were proposed for Ruby in the RCR.
+
+Matz's reply, at the time, was to suggest something smaller: a method,
++prepend+, that would put a module in front of a class rather than behind it.
+He asked whether that would be sufficient. We argued for the whole design,
+with the cut as a kind of class in its own right. (That may have been a
+mistake, in that it may have held +prepend+ up a little.)
+
+Matz was right. +prepend+ was enough for Ruby. <tt>Module#prepend</tt> arrived
+in Ruby 2.0, in 2013, and with it a module can do what a cut was designed to
+do: wrap the methods of a class, transparently, and call them with +super+.
+
+So this library is kept as the record of that idea, and as a working one.
+Until version 2.0 it had to imitate a cut, by extending each object as it was
+made. Now a cut simply is a module prepended to its class, and what the
+library adds is what +prepend+ left out: the cut as a declared and named thing,
+which knows its class and which its class can list.
 
 
 == Usage
@@ -55,10 +79,44 @@ Here is a quick and dirty example:
 
   c = C.new
 
-  c.f  #=> "&lt;f&gt;"
+  c.f  #=> "<f>"
 
+A cut knows its class, and a class its cuts.
 
-For detailed usage documentation, please refer to the {API Documentation}[http://rubydoc.info/gems/cuts].
+  G.base  #=> C
+  C.cuts  #=> [G]
+
+Which is the same as, and is built on:
+
+  module G
+    def f; '<'+super+'>' ; end
+  end
+
+  class C
+    prepend G
+  end
+
+On top of cuts is a small AOP system, of aspects, advice and join-points.
+
+  require 'cuts/aop'
+
+  Bracket = Aspect.new do
+    join :bracket do |joinpoint|
+      joinpoint == :f
+    end
+
+    def bracket(target)
+      '[' + target.super + ']'
+    end
+  end
+
+  C.apply(Bracket)
+
+  c.f  #=> "[<f>]"
+
+The {demonstrations}[https://github.com/rubyworks/cuts/tree/master/demo]
+have more, and are run as tests with {QED}[https://github.com/rubyworks/qed].
+For the methods, see the {API Documentation}[https://rubydoc.info/gems/cuts].
 
 
 == Install
@@ -67,16 +125,18 @@ Install via RubyGems:
 
   $ gem install cuts
 
+Cuts needs Ruby 3.1 or newer.
+
 
 == Special Thanks
 
-Special thanks to Peter Van Broekhoven. The man is a genius!
+Special thanks to Peter Vanbroekhoven. The man is a genius!
 
 
 == Copyrights
 
-Cuts, Copyright (c) 2007 Thomas Sawyer & Peter Van Broekhoven
+Cuts, Copyright (c) 2007 Thomas Sawyer & Peter Vanbroekhoven
 
-Cuts is distributable in accrodance with the *FreeBSD* License.
+Cuts is distributable in accordance with the *FreeBSD* License.
 
 See NOTICE.rdoc for details.

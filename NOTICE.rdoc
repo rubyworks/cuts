@@ -2,12 +2,12 @@
 
 == Cuts
 
-Copyright:: (c) 2007 Thomas Sawyer, Peter Van Broekhoven
+Copyright:: (c) 2007 Thomas Sawyer, Peter Vanbroekhoven
 License:: BSD-2-Clause
-Website:: http://rubyworks.github.com/cuts
+Website:: https://github.com/rubyworks/cuts
 
     Copyright (c) 2007 Thomas Sawyer
-    Copyright (c) 2007 Peter Van Broekhoven.
+    Copyright (c) 2007 Peter Vanbroekhoven.
     All rights reserved.
 
     Redistribution and use in source and binary forms, with or without
