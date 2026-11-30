@@ -1,18 +1,13 @@
 # cut.rb
 # Copyright (c) 2005,2008 Thomas Sawyer
 #
-# Ruby License
-#
-# This module is free software. You may use, modify, and/or redistribute this
-# software under the same terms as Ruby.
-#
 # This program is distributed in the hope that it will be useful, but WITHOUT
 # ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS
 # FOR A PARTICULAR PURPOSE.
 
 # = Cut
 #
-# Cuts are transparent subclasses. Thay are the basis of
+# Cuts are transparent subclasses. They are the basis of
 # Cut-based AOP. The general idea of Cut-based AOP is that
 # the Cut can serve a clean container for customized advice on
 # top of which more sophisticated AOP systems can be built.
@@ -54,73 +49,91 @@
 #
 #   ACut < AClass < ASuperClass
 #
-# Instantiating AClass effecively instantiates ACut instead,
-# but that action is effectively transparent.
+# Instantiating AClass effectively instantiates ACut instead,
+# but that action is transparent.
 #
-# This particular implementation create a module for each cut
-# and extends objects as they are created. Given the following example:
+# A cut is a module that is prepended to its class, with
+# <tt>Module#prepend</tt>. Given the following example:
 #
 #   class Klass
 #     def x; "x"; end
 #   end
 #
-#   cut KlassCut < Klass
+#   cut :KlassCut < Klass do
 #     def x; '{' + super + '}'; end
 #   end
 #
-# The effect is essentially:
+# The effect is that of:
 #
-#   k = Klass.new
-#   k.extend KlassCut
+#   module KlassCut
+#     def x; '{' + super + '}'; end
+#   end
 #
-#   p k.x
+#   class Klass
+#     prepend KlassCut
+#   end
 #
-# The downside to this approach is a limitation in dynamicism.
+# As it happens, <tt>Module#prepend</tt> is what Ruby took from the
+# proposal for cuts. What a cut adds to it is a name for the idea and
+# a record: a class knows its cuts, and a cut knows what it cuts.
+#
+# Before Ruby had +prepend+, this library gave each new object its
+# class's cuts with +extend+, which missed objects that already
+# existed and those of subclasses.
 
 class Cut < Module
-  def initialize(klass, &block)
-    klass.cuts.unshift(self)
-    module_eval(&block)
+
+  # Make a cut of a class or module. The block is the body of the cut.
+  #
+  #   Cut.new(X) do
+  #     def x; '{' + super + '}'; end
+  #   end
+  #
+  def initialize(base, &block)
+    @base = base
+    super(&block)
+    base.cuts.unshift(self)
+    base.__send__(:prepend, self)
   end
+
+  # The class or module this cut is cut across.
+  attr_reader :base
+
 end
 
-class Class
+class Module
+  # The cuts of this class or module, the newest first, which is the
+  # order in which they are called.
   def cuts
     @cuts ||= []
   end
 end
 
-class Object
-  class << self
-    alias_method :_new, :new
-
-    def new(*a, &b)
-      o = _new(*a, &b)
-      if !cuts.empty?
-        o.extend *cuts
-      end
-      o
-    end
-
-  end
-end
-
 class Symbol
-  #alias :_op_lt_without_cuts :<
-
-  # A little tick to simulate subclassing literal syntax.
-  def <(klass)
-    if Class === klass
-      [self, klass]
-    else
-      raise NoMethodError, "undefined method `<' for :#{self}:Symbol"
-      #_op_lt_without_cuts(cut_class)
+  # A little trick to simulate the literal syntax of subclassing,
+  # <tt>cut :Name < Klass</tt>. It is itself a cut of Symbol, so the
+  # comparison of two symbols is as it was.
+  Cut.new(self) do
+    def <(other)
+      if Module === other
+        [self, other]
+      else
+        super
+      end
     end
   end
 end
 
 module Kernel
-  # Cut convienence method.
+  # Cut convenience method.
+  #
+  #   cut :Z < X do
+  #     def x; '{' + super + '}'; end
+  #   end
+  #
+  # With a name, the cut is made a constant of the module it is defined
+  # in, or of Object at the toplevel. Without one, as in <tt>cut(X)</tt>,
+  # it is anonymous.
   def cut(klass, &block)
     case klass
     when Array
@@ -131,13 +144,9 @@ module Kernel
 
     cut = Cut.new(klass, &block)
 
-    # How to handle main, but not other instance spaces?
-    #klass.modspace::const_set(klass.basename, cut)
     mod = (Module === self ? self : Object)
     mod.const_set(name, cut) if name  # <<- this is what we don't have in Cut.new
 
     return cut
   end
 end
-
-

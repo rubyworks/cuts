@@ -1,5 +1,32 @@
 = Release History
 
+== 2.0.0 / 2026-11-30
+
+A cut is now a module prepended to its class, with Module#prepend,
+which is what Ruby took from the proposal for cuts. Before, each
+object was extended with its class's cuts as it was made. The effect
+is that cuts are now fully dynamic again: a cut applies to objects
+made before it was, and to those of subclasses. Cuts needs Ruby 3.1
+or newer.
+
+Changes:
+
+* Build cuts on Module#prepend.
+* Object.new is no longer overridden.
+* Add Cut#base, the class a cut is cut across.
+* Modules can be cut as well as classes.
+* The comparison of two symbols with `<` works again.
+* Aspects apply to objects made before they were applied.
+* Aspects apply to methods defined after they were applied.
+* Advised methods pass on keyword arguments and blocks.
+* Advised private and protected methods stay so.
+* Aspects no longer wrap the methods of Object and Kernel.
+* Add CrossCut, the cut that carries a class's aspects, and
+  Module#cross_cut.
+* Add Joinpoint#name, as the old documentation had it.
+* Tell the history of cuts and prepend in the README.
+* Add QED demonstrations; tests run on Spectrum.
+
 == 1.1.0 / 2011-10-24
 
 This release modernizes the build configuration and 
